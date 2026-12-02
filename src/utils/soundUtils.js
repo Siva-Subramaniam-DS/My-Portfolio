@@ -7,10 +7,6 @@ class SoundManager {
     constructor() {
         this.context = null;
         this.isEnabled = true;
-        this.bgMusic = null;
-        this.audioElement = null;
-        this.isMusicPlaying = false;
-        this.bgMusicUrl = '/Breaking%20Free%20from%20Samsara.mp3'; // User provided track
     }
 
     initContext() {
@@ -19,14 +15,6 @@ class SoundManager {
         }
         if (this.context.state === 'suspended') {
             this.context.resume();
-        }
-    }
-
-    initMusic() {
-        if (!this.audioElement) {
-            this.audioElement = new Audio(this.bgMusicUrl);
-            this.audioElement.loop = true;
-            this.audioElement.volume = 0.3; // Default low volume
         }
     }
 
@@ -101,29 +89,8 @@ class SoundManager {
         osc.stop(this.context.currentTime + 0.1);
     }
 
-    toggleMusic() {
-        this.initMusic();
-        if (this.isMusicPlaying) {
-            this.audioElement.pause();
-            this.isMusicPlaying = false;
-        } else {
-            this.audioElement.play().catch(e => console.log("Audio playback blocked", e));
-            this.isMusicPlaying = true;
-        }
-        return this.isMusicPlaying;
-    }
-
-    setMusicVolume(vol) {
-        if (this.audioElement) {
-            this.audioElement.volume = vol;
-        }
-    }
-
     setMuted(muted) {
         this.isEnabled = !muted;
-        if (this.audioElement) {
-            this.audioElement.muted = muted;
-        }
     }
 }
 

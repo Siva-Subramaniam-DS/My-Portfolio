@@ -1,5 +1,4 @@
-import { useState, useEffect } from 'react';
-import './styles.css';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { ThemeProvider } from './context/ThemeContext';
 import { useGSAP } from './hooks/useGSAP';
 import GSAPBackground from './components/GSAPBackground';
@@ -11,13 +10,14 @@ import Skills from './components/Skills';
 import Experience from './components/Experience';
 import Education from './components/Education';
 import Projects from './components/Projects';
-import Blog from './components/Blog';
 import Additional from './components/Additional';
 import Summary from './components/Summary';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import ScrollToTop from './components/ScrollToTop';
-import MusicPlayer from './components/MusicPlayer';
+
+// Blog carries the photo galleries; load it after the first paint.
+const Blog = lazy(() => import('./components/Blog'));
 
 function App() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -91,7 +91,9 @@ function App() {
             <Projects />
           </div>
           <div className="animate-on-scroll">
-            <Blog />
+            <Suspense fallback={<div className="section-placeholder" aria-hidden="true" />}>
+              <Blog />
+            </Suspense>
           </div>
           <div className="animate-on-scroll">
             <Additional />
@@ -106,7 +108,6 @@ function App() {
 
         <Footer />
         <ScrollToTop />
-        <MusicPlayer />
       </div>
     </ThemeProvider>
   );
