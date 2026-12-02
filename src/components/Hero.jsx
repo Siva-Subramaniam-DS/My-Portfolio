@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useTypewriter } from '../hooks/useTypewriter';
 import { gsap } from 'gsap';
-import P1Image from '../assets/P1.jpeg';
+import P1Image from '../assets/P1.webp';
 
 const Hero = () => {
   const { content } = useTheme();
@@ -94,7 +94,7 @@ const Hero = () => {
           </div>
           <div className="hero-image scale-on-scroll">
             <div className="image-container" ref={imageRef}>
-              <img src={P1Image} alt="Siva Subramaniam R" />
+              <img src={P1Image} alt="Siva Subramaniam R" fetchPriority="high" />
               <div className="image-overlay"></div>
             </div>
           </div>
