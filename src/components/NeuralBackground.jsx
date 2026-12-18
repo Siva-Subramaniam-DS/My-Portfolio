@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { gsap, prefersReducedMotion } from '../lib/gsap';
 import { useTheme } from '../context/ThemeContext';
 
-const LINK_DISTANCE = 140;
+const LINK_DISTANCE = 120;
+const LINK_DISTANCE_SQ = LINK_DISTANCE * LINK_DISTANCE;
 
 /**
  * One fixed <canvas> drawing a slow "neural network": drifting nodes linked
@@ -41,7 +42,7 @@ const NeuralBackground = () => {
         if (reduced) draw();
         return;
       }
-      const count = Math.min(finePointer ? 70 : 34, Math.round((width * height) / 20000));
+      const count = Math.min(finePointer ? 36 : 18, Math.round((width * height) / 42000));
       nodes = Array.from({ length: count }, () => ({
         x: Math.random() * width,
         y: Math.random() * height,
@@ -52,8 +53,14 @@ const NeuralBackground = () => {
       if (reduced) draw();
     };
 
+    let frame = 0;
     const draw = () => {
+      // 30fps is enough for a slow background and leaves the other frames for scrolling.
+      frame += 1;
+      if (!reduced && frame % 2) return;
       ctx.clearRect(0, 0, width, height);
+      ctx.lineWidth = 0.7;
+      ctx.fillStyle = `rgba(${nodeColor}, 0.75)`;
       for (let i = 0; i < nodes.length; i += 1) {
         const a = nodes[i];
         if (!reduced) {
@@ -77,17 +84,16 @@ const NeuralBackground = () => {
           const b = nodes[j];
           const dx = a.x - b.x;
           const dy = a.y - b.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < LINK_DISTANCE) {
+          const distSq = dx * dx + dy * dy;
+          if (distSq < LINK_DISTANCE_SQ) {
+            const dist = Math.sqrt(distSq);
             ctx.strokeStyle = `rgba(${linkColor}, ${(1 - dist / LINK_DISTANCE) * 0.35})`;
-            ctx.lineWidth = 0.7;
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
             ctx.stroke();
           }
         }
-        ctx.fillStyle = `rgba(${nodeColor}, 0.75)`;
         ctx.beginPath();
         ctx.arc(a.x, a.y, a.r, 0, Math.PI * 2);
         ctx.fill();
@@ -104,6 +110,19 @@ const NeuralBackground = () => {
       else gsap.ticker.add(draw);
     };
 
+    // The canvas fights ScrollSmoother for the main thread. Pause it while the page moves.
+    let pausedForScroll = false;
+    const onScrollFlag = () => {
+      if (reduced) return;
+      const scrolling = document.documentElement.classList.contains('is-scrolling');
+      if (scrolling === pausedForScroll) return;
+      pausedForScroll = scrolling;
+      if (scrolling) gsap.ticker.remove(draw);
+      else if (!document.hidden) gsap.ticker.add(draw);
+    };
+    const scrollObserver = new MutationObserver(onScrollFlag);
+    scrollObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
     resize();
     window.addEventListener('resize', resize);
     if (reduced) {
@@ -115,6 +134,7 @@ const NeuralBackground = () => {
     }
 
     return () => {
+      scrollObserver.disconnect();
       gsap.ticker.remove(draw);
       window.removeEventListener('resize', resize);
       window.removeEventListener('pointermove', onPointer);

@@ -15,12 +15,26 @@ const SmoothScroll = ({ children, fixed }) => {
 
   useLayoutEffect(() => {
     const reduced = prefersReducedMotion();
+    const cores = navigator.hardwareConcurrency || 8;
+    const memory = navigator.deviceMemory || 8;
+    const saveData = navigator.connection?.saveData;
+    const light = reduced || saveData || cores <= 4 || memory <= 4;
+    const root = document.documentElement;
+    let scrollIdle = 0;
+    const markScrolling = () => {
+      root.classList.add('is-scrolling');
+      clearTimeout(scrollIdle);
+      scrollIdle = window.setTimeout(() => root.classList.remove('is-scrolling'), 160);
+    };
+    wrapperRef.current.addEventListener('scroll', markScrolling, { passive: true });
+
     const smoother = ScrollSmoother.create({
       wrapper: wrapperRef.current,
       content: contentRef.current,
-      smooth: reduced ? 0 : 1.1,
+      // A shorter lag keeps the wheel feeling direct. Effects stay on the hero chips only.
+      smooth: light ? 0 : 0.55,
       smoothTouch: false,
-      effects: !reduced,
+      effects: light ? false : '.lab-chip',
       normalizeScroll: false
     });
 
@@ -59,6 +73,9 @@ const SmoothScroll = ({ children, fixed }) => {
     return () => {
       document.removeEventListener('click', onClick);
       window.removeEventListener('load', refresh);
+      wrapperRef.current?.removeEventListener('scroll', markScrolling);
+      clearTimeout(scrollIdle);
+      root.classList.remove('is-scrolling');
       if (timer) clearTimeout(timer);
       smoother.kill();
     };

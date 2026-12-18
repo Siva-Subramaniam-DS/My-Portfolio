@@ -26,7 +26,16 @@ const Navbar = () => {
       let hidden = false;
       let lastActive = 'home';
 
-      ScrollTrigger.create({
+      // Cached scroll ranges. Reading layout (getBoundingClientRect) on every
+      // frame is what made scrolling feel heavy.
+      const ranges = LINKS.flatMap(({ id }) => {
+        const trigger = document.getElementById(id);
+        if (!trigger) return [];
+        return [ScrollTrigger.create({ trigger, start: 'top 40%', end: 'bottom 40%' })];
+      });
+      let blogAttached = ranges.some((range) => range.trigger.id === 'blog');
+
+      const progressTrigger = ScrollTrigger.create({
         start: 0,
         end: 'max',
         onUpdate: (self) => {
@@ -38,11 +47,22 @@ const Navbar = () => {
             gsap.to(navRef.current, { yPercent: hidden ? -110 : 0, duration: 0.45, ease: 'power3.out' });
           }
 
-          const line = window.innerHeight * 0.4;
+          if (!blogAttached) {
+            const blog = document.getElementById('blog');
+            if (blog) {
+              blogAttached = true;
+              ranges.push(ScrollTrigger.create({
+                trigger: blog,
+                start: 'top 40%',
+                end: 'bottom 40%'
+              }));
+            }
+          }
+
+          const y = self.scroll();
           let current = 'home';
-          LINKS.forEach(({ id }) => {
-            const section = document.getElementById(id);
-            if (section && section.getBoundingClientRect().top <= line) current = id;
+          ranges.forEach((range) => {
+            if (y >= range.start && y < range.end) current = range.trigger.id;
           });
           if (current !== lastActive) {
             lastActive = current;
@@ -50,6 +70,11 @@ const Navbar = () => {
           }
         }
       });
+
+      return () => {
+        progressTrigger.kill();
+        ranges.forEach((range) => range.kill());
+      };
     },
     { scope: navRef }
   );

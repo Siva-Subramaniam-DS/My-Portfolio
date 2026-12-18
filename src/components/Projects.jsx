@@ -60,7 +60,8 @@ const TONES = {
   bank: ['#1e1f3d', '#64748b'],
   interior: ['#3d2510', '#c08a52'],
   solar: ['#4a2604', '#f59e0b'],
-  apps: ['#4c0a2e', '#ec4899']
+  apps: ['#4c0a2e', '#ec4899'],
+  robot: ['#062033', '#38bdf8']
 };
 
 const one = (name, image) => [{ name, image }];
@@ -137,6 +138,16 @@ const projects = [
     tags: ['Python', 'Computer Vision', 'Segmentation'],
     images: one('Preview', cityscapesImage),
     codeLink: `${GITHUB}/Cityscapes-Image-Segmentation-Pipeline`
+  },
+  {
+    category: 'ai',
+    tone: 'robot',
+    icon: 'fas fa-robot',
+    kicker: 'Webots · Autonomy',
+    title: 'Robotics and Autonomous Systems',
+    description: 'Webots missions for a JetBot and a UR5e arm: obstacle avoidance, A* planning, and finding, grasping, and crating cubes.',
+    tags: ['Python', 'Webots', 'Robotics'],
+    codeLink: `${GITHUB}/Robotics-and-Autonomous-Systems`
   },
   {
     category: 'ai',
@@ -411,6 +422,20 @@ const Projects = () => {
       const mm = gsap.matchMedia();
       mm.add(`${MOTION_OK} and ${FINE_POINTER}`, () => {
         const grid = gridRef.current;
+        const tilt = new WeakMap();
+        const motion = (card) => {
+          let channels = tilt.get(card);
+          if (!channels) {
+            gsap.set(card, { transformPerspective: 900 });
+            channels = {
+              rotationX: gsap.quickTo(card, 'rotationX', { duration: 0.4, ease: 'power2.out' }),
+              rotationY: gsap.quickTo(card, 'rotationY', { duration: 0.4, ease: 'power2.out' }),
+              y: gsap.quickTo(card, 'y', { duration: 0.4, ease: 'power2.out' })
+            };
+            tilt.set(card, channels);
+          }
+          return channels;
+        };
         const move = (event) => {
           const card = event.target.closest('.pc-card');
           if (!card) return;
@@ -419,20 +444,18 @@ const Projects = () => {
           const py = (event.clientY - rect.top) / rect.height;
           card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
           card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
-          gsap.to(card, {
-            rotationY: (px - 0.5) * 9,
-            rotationX: (0.5 - py) * 9,
-            y: -6,
-            transformPerspective: 900,
-            duration: 0.4,
-            ease: 'power2.out',
-            overwrite: 'auto'
-          });
+          const channels = motion(card);
+          channels.rotationY((px - 0.5) * 9);
+          channels.rotationX((0.5 - py) * 9);
+          channels.y(-6);
         };
         const out = (event) => {
           const card = event.target.closest('.pc-card');
           if (!card || card.contains(event.relatedTarget)) return;
-          gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.6)', overwrite: 'auto' });
+          const channels = motion(card);
+          channels.rotationX(0);
+          channels.rotationY(0);
+          channels.y(0);
         };
         grid.addEventListener('pointermove', move);
         grid.addEventListener('pointerout', out);

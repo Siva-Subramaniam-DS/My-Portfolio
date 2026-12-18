@@ -158,12 +158,14 @@ body {
   pointer-events: none;
   overflow: hidden;
   background: var(--lab-bg);
+  contain: layout paint style;
 }
 
 .lab-backdrop canvas {
   position: absolute;
   inset: 0;
   opacity: 0.55;
+  transform: translateZ(0);
 }
 
 [data-theme="light"] .lab-backdrop canvas {
@@ -175,8 +177,9 @@ body {
   width: 46vw;
   aspect-ratio: 1;
   border-radius: 50%;
-  filter: blur(90px);
+  filter: blur(70px);
   opacity: 0.22;
+  transform: translateZ(0);
 }
 
 .lab-glow-a {
@@ -283,6 +286,22 @@ body {
   box-shadow: var(--lab-shadow);
   -webkit-backdrop-filter: blur(16px) saturate(150%);
   backdrop-filter: blur(16px) saturate(150%);
+}
+
+/* Blur samples the moving page every frame. Drop it while scrolling. */
+html.is-scrolling .lab-nav,
+html.is-scrolling .lab-top,
+html.is-scrolling .lab-chip {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.is-scrolling .lab-nav {
+  background: rgba(8, 12, 22, 0.94);
+}
+
+html[data-theme="light"].is-scrolling .lab-nav {
+  background: rgba(255, 255, 255, 0.94);
 }
 
 .lab-nav-inner {

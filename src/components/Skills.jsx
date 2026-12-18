@@ -76,15 +76,18 @@ const Skills = () => {
         });
 
         // Scrolling speeds the rows up; they ease back to cruise speed.
+        // Set timeScale directly so a wheel gesture does not spawn tweens every event.
+        let cruise = 0;
         Observer.create({
           target: window,
-          type: 'wheel,touch,scroll',
+          type: 'wheel,touch',
           onChangeY: (self) => {
-            const boost = gsap.utils.clamp(1, 6, 1 + Math.abs(self.velocityY) / 600);
-            loops.forEach((loop) => {
-              gsap.to(loop, { timeScale: boost, duration: 0.2, overwrite: true });
-              gsap.to(loop, { timeScale: 1, duration: 1.2, delay: 0.2, ease: 'power2.out' });
-            });
+            const boost = gsap.utils.clamp(1, 2.4, 1 + Math.abs(self.velocityY) / 900);
+            loops.forEach((loop) => loop.timeScale(boost));
+            clearTimeout(cruise);
+            cruise = window.setTimeout(() => {
+              loops.forEach((loop) => gsap.to(loop, { timeScale: 1, duration: 0.6, overwrite: 'auto' }));
+            }, 140);
           }
         });
 
@@ -99,7 +102,10 @@ const Skills = () => {
             row.removeEventListener('pointerleave', leave);
           };
         });
-        return () => handlers.forEach((off) => off());
+        return () => {
+          clearTimeout(cruise);
+          handlers.forEach((off) => off());
+        };
       });
     },
     { scope: ref }

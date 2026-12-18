@@ -32,7 +32,9 @@ const Hero = () => {
       mm.add(MOTION_OK, () => {
         // Parallax chips (ScrollSmoother effects are added after the smoother exists).
         const smoother = ScrollSmoother.get();
-        if (smoother) smoother.effects('.lab-chip', { speed: (i, el) => el.dataset.speed, lag: 0 });
+        if (smoother && smoother.smooth() > 0) {
+          smoother.effects('.lab-chip', { speed: (i, el) => el.dataset.speed, lag: 0 });
+        }
 
         // Hold the hero until the web font is ready, so SplitText measures real line breaks.
         const stage = gsap.utils.toArray('.lab-hero-copy, .lab-hero-visual');
