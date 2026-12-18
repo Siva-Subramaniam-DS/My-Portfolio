@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { useTheme } from '../context/ThemeContext';
+import SectionHeading from './SectionHeading';
 import { useGalleryState } from '../hooks/useGalleryState';
 import { useKeyboardNavigation } from '../hooks/useKeyboardNavigation';
 import { useImageLoader } from '../hooks/useImageLoader';
@@ -166,7 +168,7 @@ const Blog = () => {
   // Load metadata for images with error handling
   useEffect(() => {
     const loadMetadata = async () => {
-      if (images.length === 0) return;
+      if (!activeGallery || images.length === 0) return;
 
       setIsLoadingMetadata(true);
       setMetadataError(null);
@@ -212,7 +214,7 @@ const Blog = () => {
     };
 
     loadMetadata();
-  }, [images]); // Changed dependency to images to prevent infinite loops and satisfy ESLint
+  }, [images, activeGallery]); // Measure only when a gallery is open, so the page doesn't download every photo
 
   // Retry metadata loading
   const retryMetadata = useCallback(() => {
@@ -277,12 +279,13 @@ const Blog = () => {
 
   return (
     <ErrorBoundary>
-      <section id="blog" className="blog-section">
-        <div className="container">
-          <div className="section-title">
-            <h2>{activeGallery ? `${activeGallery === 'srm' ? 'SRM College' : activeGallery === 'poultry' ? 'Research Visit' : 'Marathon'} Gallery` : (content.blogTitle || "Blog")}</h2>
-            <div className="underline"></div>
-          </div>
+      <section id="blog" className="lab-section blog-section">
+        <div className="lab-container">
+          <SectionHeading
+            index={6}
+            label="events"
+            title={activeGallery ? `${activeGallery === 'srm' ? 'SRM College' : activeGallery === 'poultry' ? 'Research Visit' : 'Marathon'} Gallery` : (content.blogTitle || 'Blog')}
+          />
 
           {!activeGallery && (
             <div className="blog-grid">
@@ -509,7 +512,7 @@ const Blog = () => {
             )}
           </div>
 
-          {galleryState.isLightboxOpen && (
+          {galleryState.isLightboxOpen && createPortal(
             <div
               className="lightbox-overlay"
               onClick={galleryState.closeLightbox}
@@ -820,7 +823,8 @@ const Blog = () => {
               >
                 ✕
               </button>
-            </div>
+            </div>,
+            document.body
           )}
         </div>
       </section>

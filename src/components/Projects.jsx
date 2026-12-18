@@ -1,4 +1,8 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { gsap, useGSAP, Flip, ScrollTrigger, ScrollSmoother, MOTION_OK, FINE_POINTER, prefersReducedMotion } from '../lib/gsap';
+import { useReveal } from '../hooks/useLabMotion';
+import SectionHeading from './SectionHeading';
 import faceRecognitionImage from '../assets/Intelligent Face Recognition.webp';
 import faceRegisteredImage from '../assets/Face Registered.webp';
 import faceDetectingImage from '../assets/Face Detecting.webp';
@@ -341,6 +345,10 @@ const Projects = () => {
   const { content } = useTheme();
   const [activeFilter, setActiveFilter] = useState('all');
   const [viewer, setViewer] = useState(null);
+  const sectionRef = useRef(null);
+  const gridRef = useRef(null);
+  const flipState = useRef(null);
+  useReveal(sectionRef);
 
   const step = (delta) => setViewer((current) => ({
     ...current,
@@ -357,46 +365,122 @@ const Projects = () => {
       if (event.key === 'ArrowRight') step(1);
     };
 
+    // Freeze page scrolling (smooth or native) while the viewer is open.
+    const smoother = ScrollSmoother.get();
+    smoother?.paused(true);
     document.addEventListener('keydown', onKey);
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
+      smoother?.paused(false);
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = previousOverflow;
     };
   }, [viewer]);
 
-  const filteredProjects = activeFilter === 'all'
-    ? projects
-    : projects.filter((project) => project.category === activeFilter);
+  // Filter change: record card positions, re-render, then animate the difference (Flip).
+  const changeFilter = (id) => {
+    if (id === activeFilter) return;
+    if (!prefersReducedMotion()) {
+      flipState.current = Flip.getState(gridRef.current.querySelectorAll('.pc-card'));
+    }
+    setActiveFilter(id);
+  };
+
+  useGSAP(
+    () => {
+      const state = flipState.current;
+      if (!state) return;
+      flipState.current = null;
+      Flip.from(state, {
+        duration: 0.7,
+        ease: 'power3.inOut',
+        absolute: true,
+        stagger: 0.02,
+        onEnter: (els) => gsap.fromTo(els, { autoAlpha: 0, scale: 0.85 }, { autoAlpha: 1, scale: 1, duration: 0.5, delay: 0.25 }),
+        onLeave: (els) => gsap.to(els, { autoAlpha: 0, scale: 0.85, duration: 0.35 }),
+        onComplete: () => ScrollTrigger.refresh()
+      });
+    },
+    { dependencies: [activeFilter], scope: gridRef }
+  );
+
+  // 3D tilt + cursor spotlight on cards (desktop only).
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add(`${MOTION_OK} and ${FINE_POINTER}`, () => {
+        const grid = gridRef.current;
+        const move = (event) => {
+          const card = event.target.closest('.pc-card');
+          if (!card) return;
+          const rect = card.getBoundingClientRect();
+          const px = (event.clientX - rect.left) / rect.width;
+          const py = (event.clientY - rect.top) / rect.height;
+          card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+          card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+          gsap.to(card, {
+            rotationY: (px - 0.5) * 9,
+            rotationX: (0.5 - py) * 9,
+            y: -6,
+            transformPerspective: 900,
+            duration: 0.4,
+            ease: 'power2.out',
+            overwrite: 'auto'
+          });
+        };
+        const out = (event) => {
+          const card = event.target.closest('.pc-card');
+          if (!card || card.contains(event.relatedTarget)) return;
+          gsap.to(card, { rotationX: 0, rotationY: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.6)', overwrite: 'auto' });
+        };
+        grid.addEventListener('pointermove', move);
+        grid.addEventListener('pointerout', out);
+        return () => {
+          grid.removeEventListener('pointermove', move);
+          grid.removeEventListener('pointerout', out);
+        };
+      });
+    },
+    { scope: gridRef }
+  );
+
+  const visible = (project) => activeFilter === 'all' || project.category === activeFilter;
 
   const closeOnBackdrop = (event) => {
     if (event.target === event.currentTarget) setViewer(null);
   };
 
   return (
-    <section id="projects" className="projects">
-      <div className="container">
-        <div className="section-title">
-          <h2>{content.projectsTitle}</h2>
-          <div className="underline"></div>
-        </div>
-        <div className="project-filters">
+    <section id="projects" className="lab-section" ref={sectionRef}>
+      <div className="lab-container">
+        <SectionHeading
+          index={5}
+          label="projects"
+          title={content.projectsTitle}
+          intro="Multi-agent AI, computer vision, and client web work. Open a card's preview for screenshots."
+        />
+        <div className="lab-segment" role="group" aria-label="Filter projects" data-reveal>
           {filters.map((filter) => (
             <button
               key={filter.id}
               type="button"
-              className={`filter-btn hover-lift ${activeFilter === filter.id ? 'active' : ''}`}
-              onClick={() => setActiveFilter(filter.id)}
+              className={activeFilter === filter.id ? 'is-active' : ''}
+              aria-pressed={activeFilter === filter.id}
+              onClick={() => changeFilter(filter.id)}
             >
               {filter.label}
+              <span className="lab-segment-count">
+                {filter.id === 'all' ? projects.length : projects.filter((p) => p.category === filter.id).length}
+              </span>
             </button>
           ))}
         </div>
 
-        <div className="pc-grid">
-          {filteredProjects.map((project) => (
-            <article key={project.title} className="pc-card">
+        <div className="pc-grid" ref={gridRef} data-stagger>
+          {projects.map((project) => (
+            <article key={project.title} className={`pc-card ${visible(project) ? '' : 'is-hidden'}`} data-flip-id={project.title}>
+              <span className="pc-spotlight" aria-hidden="true" />
               <ProjectCover {...project} />
               <div className="pc-body">
                 <h3>{project.title}</h3>
@@ -455,7 +539,7 @@ const Projects = () => {
         </div>
       </div>
 
-      {viewer?.type === 'gallery' && (
+      {viewer?.type === 'gallery' && createPortal(
         <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${viewer.title} preview`} onClick={closeOnBackdrop}>
           <div className="lightbox-panel">
             <button type="button" className="lightbox-close" onClick={() => setViewer(null)}>
@@ -497,10 +581,11 @@ const Projects = () => {
               )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {viewer?.type === 'video' && (
+      {viewer?.type === 'video' && createPortal(
         <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${viewer.title} demo`} onClick={closeOnBackdrop}>
           <div className="lightbox-panel">
             <button type="button" className="lightbox-close" onClick={() => setViewer(null)}>
@@ -514,10 +599,11 @@ const Projects = () => {
               <p>Press Esc to close</p>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {viewer?.type === 'protected' && (
+      {viewer?.type === 'protected' && createPortal(
         <div className="lightbox" role="dialog" aria-modal="true" aria-label="Private source code" onClick={closeOnBackdrop}>
           <div className="protected-card">
             <div className="protected-icon" aria-hidden="true"><i className="fas fa-lock"></i></div>
@@ -531,7 +617,8 @@ const Projects = () => {
               Close
             </button>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </section>
   );

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
+import SectionHeading from './SectionHeading';
 import { 
   sanitizeInput, 
   validateEmail, 
@@ -154,17 +155,19 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="contact">
-      <div className="container">
-        <div className="section-title">
-          <h2>{content.contactTitle}</h2>
-          <div className="underline"></div>
-        </div>
+    <section id="contact" className="lab-section lab-contact">
+      <div className="lab-container">
+        <SectionHeading
+          index={7}
+          label="contact"
+          title={content.contactTitle}
+          intro="Have a project, a role, or an idea? Send a message and it opens WhatsApp with it ready to go."
+        />
         <div className="contact-content">
           <div className="contact-info">
             <div className="contact-item">
               <div className="contact-icon">
-                <i className="fas fa-map-marker-alt"></i>
+                <i className="fas fa-location-dot"></i>
               </div>
               <div className="contact-text">
                 <h3>Location</h3>
@@ -290,7 +293,7 @@ const Contact = () => {
               
               <button 
                 type="submit" 
-                className="btn btn-primary"
+                className="lab-btn primary"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? 'Sending...' : 'Send Message'}

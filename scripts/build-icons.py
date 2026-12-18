@@ -31,9 +31,14 @@ if not FA.exists():
 # 1. Which icons does the site use, and in which style?
 used = {style: set() for style in STYLES}
 pattern = re.compile(r'\b(fas|far|fab)\s+fa-([a-z0-9-]+)')
+dynamic = re.compile(r'fa-\$\{')
 for path in SRC.rglob('*'):
     if path.suffix in {'.js', '.jsx'}:
-        for style, name in pattern.findall(path.read_text(encoding='utf-8')):
+        text = path.read_text(encoding='utf-8')
+        if dynamic.search(text):
+            sys.exit(f'{path.relative_to(ROOT)} builds an icon class from a template (fa-${{...}}). '
+                     'Write the full class, e.g. "fas fa-brain", so this script can see it.')
+        for style, name in pattern.findall(text):
             used[style].add(name)
 
 # 2. Icon name -> codepoint, from Font Awesome's own CSS.
