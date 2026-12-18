@@ -6,7 +6,7 @@
   font-style: normal;
   font-weight: 900;
   font-display: block;
-  src: url('./assets/fonts/fa-solid-900.woff?v=2') format('woff');
+  src: url('./assets/fonts/fa-solid-900.woff') format('woff');
 }
 @font-face {
   font-family: 'Font Awesome 6 Free';

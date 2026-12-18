@@ -1,4 +1,49 @@
+import { useEffect, useState } from 'react';
 import { gsap, useGSAP, ScrollTrigger, MOTION_OK, FINE_POINTER } from '../lib/gsap';
+
+/*
+ * Below-the-fold motion is set up after the first paint, one section per idle
+ * slot. Setting up every section at mount forced several full-page layouts in
+ * a single multi-second task before anything was drawn; on a phone the page
+ * stayed blank. Sections start visible, so nothing is hidden while waiting.
+ */
+const queue = [];
+let pumping = false;
+
+const whenIdle = (callback) => {
+  if ('requestIdleCallback' in window) window.requestIdleCallback(callback, { timeout: 800 });
+  else window.setTimeout(callback, 32);
+};
+
+const pump = () => {
+  const next = queue.shift();
+  if (next) next();
+  if (queue.length) whenIdle(pump);
+  else pumping = false;
+};
+
+const enqueue = (release) => {
+  queue.push(release);
+  if (pumping) return;
+  pumping = true;
+  // rAF + timeout: run after the frame that paints the hero has been produced.
+  window.requestAnimationFrame(() => window.setTimeout(() => whenIdle(pump), 0));
+};
+
+/** False on mount; true once this component's turn in the idle queue comes. */
+export const useAfterFirstPaint = () => {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    enqueue(() => {
+      if (alive) setReady(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return ready;
+};
 
 /**
  * Scroll reveals inside `scope`:
@@ -7,8 +52,10 @@ import { gsap, useGSAP, ScrollTrigger, MOTION_OK, FINE_POINTER } from '../lib/gs
  * Content stays visible when the user prefers reduced motion.
  */
 export const useReveal = (scope, dependencies = []) => {
+  const ready = useAfterFirstPaint();
   useGSAP(
     () => {
+      if (!ready) return;
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         gsap.utils.toArray('[data-reveal]').forEach((el) => {
@@ -33,7 +80,7 @@ export const useReveal = (scope, dependencies = []) => {
         });
       });
     },
-    { scope, dependencies }
+    { scope, dependencies: [ready, ...dependencies] }
   );
 };
 

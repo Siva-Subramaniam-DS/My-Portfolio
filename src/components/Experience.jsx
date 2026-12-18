@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { gsap, useGSAP, MOTION_OK } from '../lib/gsap';
 import { useTheme } from '../context/ThemeContext';
+import { useAfterFirstPaint } from '../hooks/useLabMotion';
 import SectionHeading from './SectionHeading';
 import innova8sLogo from '../assets/innova8s_logo.png';
 import inodesysLogo from '../assets/inodesys_logo.png';
@@ -37,9 +38,11 @@ const ROLES = [
 const Experience = () => {
   const { content } = useTheme();
   const ref = useRef(null);
+  const ready = useAfterFirstPaint();
 
   useGSAP(
     () => {
+      if (!ready) return;
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         // The rail fills as you scroll through the section.
@@ -58,7 +61,7 @@ const Experience = () => {
         });
       });
     },
-    { scope: ref }
+    { scope: ref, dependencies: [ready] }
   );
 
   return (

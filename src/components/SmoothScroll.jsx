@@ -26,7 +26,8 @@ const SmoothScroll = ({ children, fixed }) => {
       clearTimeout(scrollIdle);
       scrollIdle = window.setTimeout(() => root.classList.remove('is-scrolling'), 160);
     };
-    wrapperRef.current.addEventListener('scroll', markScrolling, { passive: true });
+    // The smoother pins its wrapper, so the page's scroll events fire on window.
+    window.addEventListener('scroll', markScrolling, { passive: true });
 
     const smoother = ScrollSmoother.create({
       wrapper: wrapperRef.current,
@@ -73,7 +74,7 @@ const SmoothScroll = ({ children, fixed }) => {
     return () => {
       document.removeEventListener('click', onClick);
       window.removeEventListener('load', refresh);
-      wrapperRef.current?.removeEventListener('scroll', markScrolling);
+      window.removeEventListener('scroll', markScrolling);
       clearTimeout(scrollIdle);
       root.classList.remove('is-scrolling');
       if (timer) clearTimeout(timer);

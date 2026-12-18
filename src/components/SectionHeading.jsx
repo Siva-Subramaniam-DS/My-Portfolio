@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { gsap, useGSAP, SplitText, MOTION_OK } from '../lib/gsap';
+import { useAfterFirstPaint } from '../hooks/useLabMotion';
 
 const SCRAMBLE_CHARS = '01<>/\\_[]{}=+*#';
 
@@ -10,10 +11,12 @@ const SCRAMBLE_CHARS = '01<>/\\_[]{}=+*#';
  */
 const SectionHeading = ({ index, label, title, intro }) => {
   const ref = useRef(null);
+  const ready = useAfterFirstPaint();
   const kickerText = `// ${String(index).padStart(2, '0')} · ${label}`;
 
   useGSAP(
     () => {
+      if (!ready) return;
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const trigger = { trigger: ref.current, start: 'top 88%', once: true };
@@ -42,7 +45,7 @@ const SectionHeading = ({ index, label, title, intro }) => {
         }
       });
     },
-    { scope: ref, dependencies: [kickerText] }
+    { scope: ref, dependencies: [kickerText, ready] }
   );
 
   return (

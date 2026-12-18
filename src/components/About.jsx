@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { gsap, useGSAP, MOTION_OK } from '../lib/gsap';
 import { useTheme } from '../context/ThemeContext';
-import { useReveal } from '../hooks/useLabMotion';
+import { useReveal, useAfterFirstPaint } from '../hooks/useLabMotion';
 import SectionHeading from './SectionHeading';
 
 const STATS = [
@@ -21,11 +21,13 @@ const DETAILS = [
 const About = () => {
   const { content } = useTheme();
   const ref = useRef(null);
+  const ready = useAfterFirstPaint();
   useReveal(ref);
 
   // Count the stat tiles up when they scroll into view.
   useGSAP(
     () => {
+      if (!ready) return;
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         gsap.utils.toArray('.lab-stat-value').forEach((el) => {
@@ -44,7 +46,7 @@ const About = () => {
         });
       });
     },
-    { scope: ref }
+    { scope: ref, dependencies: [ready] }
   );
 
   return (

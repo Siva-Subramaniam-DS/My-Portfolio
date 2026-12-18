@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { gsap, useGSAP, Observer, MOTION_OK } from '../lib/gsap';
 import { useTheme } from '../context/ThemeContext';
-import { useReveal } from '../hooks/useLabMotion';
+import { useReveal, useAfterFirstPaint } from '../hooks/useLabMotion';
 import SectionHeading from './SectionHeading';
 
 const TECHNICAL = [
@@ -59,10 +59,12 @@ const MarqueeRow = ({ items, reverse }) => (
 const Skills = () => {
   const { content } = useTheme();
   const ref = useRef(null);
+  const ready = useAfterFirstPaint();
   useReveal(ref);
 
   useGSAP(
     () => {
+      if (!ready) return;
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         const loops = gsap.utils.toArray('.lab-marquee').map((row) => {
@@ -108,7 +110,7 @@ const Skills = () => {
         };
       });
     },
-    { scope: ref }
+    { scope: ref, dependencies: [ready] }
   );
 
   return (

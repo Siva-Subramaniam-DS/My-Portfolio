@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { gsap, useGSAP, SplitText, MOTION_OK } from '../lib/gsap';
 import { useTheme } from '../context/ThemeContext';
+import { useAfterFirstPaint } from '../hooks/useLabMotion';
 
 const LINKS = ['home', 'about', 'skills', 'experience', 'projects', 'contact'];
 
@@ -14,9 +15,11 @@ const SOCIALS = [
 const Footer = () => {
   const { content } = useTheme();
   const ref = useRef(null);
+  const ready = useAfterFirstPaint();
 
   useGSAP(
     () => {
+      if (!ready) return;
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         SplitText.create('.lab-footer-name', {
@@ -33,7 +36,7 @@ const Footer = () => {
         });
       });
     },
-    { scope: ref }
+    { scope: ref, dependencies: [ready] }
   );
 
   return (
